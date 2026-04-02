@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đấu Trường Pháp Luật - Battle Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap');
+        
+        :root {
+            --primary: #f59e0b;
+            --secondary: #3b82f6;
+            --danger: #ef4444;
+            --success: #10b981;
+            --dark: #1e293b;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .arena-title {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 2px;
+            text-shadow: 3px 3px 0px #000;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2rem;
+        }
+
+        .option-battle-btn {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .option-battle-btn:hover:not(:disabled) {
+            transform: scale(1.02);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary);
+        }
+
+        .option-battle-btn.correct {
+            background: rgba(16, 185, 129, 0.2) !important;
+            border-color: var(--success) !important;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .option-battle-btn.incorrect {
+            background: rgba(239, 68, 68, 0.2) !important;
+            border-color: var(--danger) !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .energy-bar {
+            height: 12px;
+            background: #334155;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .energy-fill {
+            background: linear-gradient(90deg, #3b82f6, #60a5fa);
+            box-shadow: 0 0 10px #3b82f6;
+            transition: width 0.5s ease;
+        }
+
+        .badge-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .explanation-scroll {
+            border-left: 4px solid var(--primary);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen py-10 px-4">
+
+<div id="app" class="max-w-4xl mx-auto">
+    <!-- Main Menu -->
+    <div id="main-menu" class="text-center py-20">
+        <div class="mb-6 relative inline-block">
+            <div class="absolute -inset-1 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full blur opacity-50 badge-pulse"></div>
+            <i class="fas fa-gavel text-6xl text-yellow-400 relative"></i>
+        </div>
+        <h1 class="arena-title text-6xl md:text-8xl text-yellow-400 mb-4 italic">ĐẤU TRƯỜNG PHÁP LUẬT</h1>
+        <p class="text-slate-400 text-lg mb-12 uppercase tracking-widest font-semibold text-center">Giải thích chi tiết sau mỗi đòn đánh</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+            <button onclick="startQuiz(0)" class="glass-card p-8 hover:bg-white/10 transition-all group border-b-4 border-blue-500">
+                <div class="w-16 h-16 bg-blue-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-coins text-3xl text-blue-400"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">KINH DOANH & THUẾ</h2>
+                <p class="text-slate-500 text-sm">Chế độ: Đấu sĩ tri thức</p>
+            </button>
+
+            <button onclick="startQuiz(1)" class="glass-card p-8 hover:bg-white/10 transition-all group border-b-4 border-indigo-500">
+                <div class="w-16 h-16 bg-indigo-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-shield-alt text-3xl text-indigo-400"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">QUYỀN SỞ HỮU</h2>
+                <p class="text-slate-500 text-sm">Chế độ: Thủ hộ công lý</p>
+            </button>
+        </div>
+    </div>
+
+    <!-- Battle Container -->
+    <div id="battle-container" class="hidden animate-in fade-in zoom-in duration-300">
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex items-center gap-4">
+                <button onclick="exitBattle()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-800 hover:bg-slate-700 transition-colors">
+                    <i class="fas fa-times text-slate-400"></i>
+                </button>
+                <div class="text-left">
+                    <p id="topic-name" class="text-xs uppercase tracking-tighter text-slate-400 font-bold">NỘI DUNG</p>
+                    <p id="question-index-label" class="text-lg font-black text-yellow-400">CÂU 01/11</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-slate-400 uppercase font-bold">Điểm vinh quang</p>
+                <p id="current-score" class="text-2xl font-black text-green-400">0</p>
+            </div>
+        </div>
+
+        <div class="energy-bar mb-8">
+            <div id="energy-fill" class="energy-fill h-full w-0"></div>
+        </div>
+
+        <div class="glass-card p-6 md:p-10 relative overflow-hidden">
+            <div id="question-view">
+                <h2 id="question-text" class="text-2xl md:text-3xl font-bold leading-snug mb-10 text-white drop-shadow-sm"></h2>
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- True/False Challenge -->
+            <div id="tf-view" class="hidden">
+                <div class="bg-blue-500/10 border border-blue-500/20 p-6 rounded-2xl mb-8">
+                    <p id="tf-scenario" class="text-slate-300 italic text-lg"></p>
+                </div>
+                <div id="tf-items" class="space-y-6"></div>
+                <div class="mt-10">
+                    <button id="tf-submit-btn" class="w-full py-5 bg-yellow-500 text-slate-900 rounded-2xl font-black text-xl hover:bg-yellow-400 transform transition-transform active:scale-95 shadow-[0_4px_0px_#b45309]">
+                        TỔNG KIỂM TRA
+                    </button>
+                </div>
+            </div>
+
+            <!-- Feedback & Explanation Panel (Luôn hiển thị khi trả lời xong) -->
+            <div id="feedback-panel" class="hidden mt-8 animate-in slide-in-from-bottom-4 duration-300">
+                <div class="p-6 rounded-2xl border-l-8 glass-card bg-white/5">
+                    <div class="flex items-start gap-4">
+                        <div id="feedback-icon" class="text-3xl"></div>
+                        <div class="flex-1">
+                            <p id="feedback-title" class="font-black text-xl mb-1"></p>
+                            <div class="explanation-scroll p-4 mt-2 rounded-xl">
+                                <p class="text-yellow-400 font-bold text-xs uppercase mb-1 tracking-widest"><i class="fas fa-scroll mr-2"></i>Thánh chỉ giải thích:</p>
+                                <p id="feedback-desc" class="text-slate-200 text-sm leading-relaxed italic"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 flex justify-end">
+                <button id="continue-btn" onclick="nextQuestion()" class="hidden px-10 py-4 bg-white text-slate-900 rounded-xl font-black hover:bg-slate-200 transition-all flex items-center gap-3 shadow-xl">
+                    TIẾP THEO <i class="fas fa-bolt text-yellow-500"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Hall -->
+    <div id="victory-hall" class="hidden text-center py-20 animate-in zoom-in duration-500">
+        <div class="relative inline-block mb-8">
+            <i class="fas fa-crown text-8xl text-yellow-400"></i>
+            <div class="absolute inset-0 bg-yellow-400 blur-3xl opacity-20 badge-pulse"></div>
+        </div>
+        <h2 class="arena-title text-5xl text-white mb-2 uppercase italic">Kết thúc trận đấu!</h2>
+        <p class="text-slate-400 uppercase tracking-widest mb-10" id="victory-rank"></p>
+        
+        <div class="inline-block p-10 glass-card border-2 border-yellow-400/30 mb-12">
+            <p class="text-sm text-slate-400 uppercase font-bold mb-2">Điểm vinh danh của bạn</p>
+            <div class="text-8xl font-black text-yellow-400" id="final-score">0</div>
+        </div>
+
+        <div>
+            <button onclick="exitBattle()" class="px-12 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-500 transition-all shadow-lg">
+                VỀ SẢNH CHỜ
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            title: "KINH DOANH & THUẾ",
+            questions: [
+                { q: "Theo quy định của pháp luật, công dân có quyền tự do kinh doanh những ngành nghề nào?", options: ["Những ngành nghề mang lại lợi nhuận cao", "Những ngành nghề pháp luật không cấm", "Tất cả các ngành nghề trong xã hội", "Các ngành nghề truyền thống của gia đình"], correct: 1, exp: "Hiến pháp Việt Nam quy định mọi người có quyền tự do kinh doanh trong những ngành nghề mà pháp luật không cấm. Đây là quyền cơ bản để phát triển kinh tế cá nhân và xã hội." },
+                { q: "Một trong những nghĩa vụ trọng tâm của công dân khi tham gia kinh doanh là gì?", options: ["Tìm kiếm khách hàng tiềm năng", "Ký kết hợp đồng với đối tác", "Kê khai và nộp thuế theo quy định", "Quảng cáo sản phẩm trên mạng xã hội"], correct: 2, exp: "Nộp thuế là nghĩa vụ bắt buộc của mọi tổ chức, cá nhân kinh doanh để nhà nước có nguồn lực xây dựng hạ tầng, quốc phòng và an sinh xã hội." },
+                { q: "Người nộp thuế có quyền nào sau đây theo Luật Quản lý thuế?", options: ["Tự ý miễn giảm thuế cho mình", "Giữ bí mật thông tin kinh doanh hợp pháp", "Trì hoãn việc nộp thuế vô thời hạn", "Thay đổi mức thuế suất tùy ý"], correct: 1, exp: "Pháp luật bảo vệ quyền giữ bí mật thông tin kinh doanh của người nộp thuế, trừ khi có yêu cầu từ cơ quan có thẩm quyền để thanh tra, kiểm tra." },
+                { q: "Khi phát hiện hành vi trốn thuế của doanh nghiệp, công dân có quyền gì?", options: ["Khiếu nại hành vi", "Tố cáo hành vi", "Can thiệp trực tiếp vào kho hàng", "Tịch thu tài sản vi phạm"], correct: 1, exp: "Tố cáo là quyền của công dân nhằm báo cho cơ quan nhà nước về hành vi vi phạm pháp luật gây thiệt hại cho lợi ích của Nhà nước và cộng đồng." },
+                { q: "Nội dung nào phản ánh đúng nghĩa vụ của công dân trong kinh doanh?", options: ["Chỉ bảo vệ môi trường khi sản xuất hóa chất", "Tôn trọng quyền tự do kinh doanh của người khác", "Được phép dùng lao động trẻ em nếu cần", "Kinh doanh nhỏ lẻ thì không cần nộp thuế"], correct: 1, exp: "Kinh doanh văn minh yêu cầu sự tôn trọng lẫn nhau. Việc cạnh tranh phải lành mạnh và không xâm phạm quyền lợi hợp pháp của chủ thể khác." },
+                { q: "Quyền được cung cấp thông tin thuế giúp người nộp thuế làm gì?", options: ["Thực hiện đúng quyền và nghĩa vụ của mình", "Tìm lỗ hổng để lách các khoản thuế", "Hạn chế sự kiểm tra của cơ quan chức năng", "Tự định mức thuế cần đóng"], correct: 0, exp: "Sự minh bạch thông tin giúp người dân nắm rõ quy định để nộp thuế đúng, đủ, tránh bị phạt do thiếu hiểu biết pháp luật." },
+                { q: "Tại sao kinh doanh phải thực hiện quy định về quốc phòng an ninh?", options: ["Để được Nhà nước hỗ trợ vốn", "Để đảm bảo ổn định xã hội và lợi ích quốc gia", "Để loại bỏ các đối thủ cạnh tranh", "Để thu hút khách hàng nước ngoài"], correct: 1, exp: "Kinh doanh chỉ phát triển bền vững trong một môi trường hòa bình và ổn định. Vì vậy, trách nhiệm với an ninh quốc gia là nghĩa vụ chung." },
+                { q: "Chấp hành quyết định kiểm tra của cơ quan thuế là thực hiện:", options: ["Quyền tự chủ kinh doanh", "Nghĩa vụ của người nộp thuế", "Quyền khiếu nại của công dân", "Trách nhiệm bảo vệ môi trường"], correct: 1, exp: "Hợp tác trong công tác thanh tra là nghĩa vụ pháp lý để cơ quan quản lý đảm bảo tính công bằng và tuân thủ pháp luật của doanh nghiệp." },
+                { q: "Công ty X xả thải chưa qua xử lý ra sông là vi phạm nghĩa vụ nào?", options: ["Nghĩa vụ bảo vệ môi trường", "Quyền tự do tìm kiếm thị trường", "Nghĩa vụ nộp thuế đầy đủ", "Quyền bình đẳng trong kinh doanh"], correct: 0, exp: "Mọi hoạt động sản xuất đều phải gắn liền với bảo vệ tài nguyên và môi trường theo Luật Bảo vệ môi trường." },
+                { q: "Chủ cửa hàng trốn tránh, không hợp tác kiểm tra thuế là vi phạm:", options: ["Quyền tự do kinh doanh", "Nghĩa vụ nộp thuế theo quy định", "Quyền chiếm hữu tài sản cá nhân", "Quyền tự chủ tài chính"], correct: 1, exp: "Việc cản trở hoặc không hợp tác kiểm tra thuế được xem là hành vi vi phạm nghĩa vụ của người nộp thuế, có thể dẫn đến bị xử phạt hành chính hoặc hình sự." }
+            ],
+            tf: {
+                scenario: "Ông T mở xưởng gỗ, có đăng ký kinh doanh nhưng nhập lậu gỗ quý và kê khai thuế thấp hơn thực tế.",
+                items: [
+                    { t: "Ông T đã thực hiện quyền tự do kinh doanh phù hợp.", a: true, e: "Đúng, ông T có quyền mở xưởng gỗ nếu đã đăng ký theo luật." },
+                    { t: "Việc ký kết hợp đồng là thực hiện quyền sử dụng lao động.", a: true, e: "Đúng, đây là quyền tự chủ của chủ doanh nghiệp trong tuyển dụng." },
+                    { t: "Kê khai thuế thấp là quyền lợi tối ưu hóa lợi nhuận.", a: false, e: "Sai, đây là hành vi gian lận thuế, trốn tránh nghĩa vụ với Nhà nước." },
+                    { t: "Nhập lậu gỗ quý là vi phạm nghĩa vụ tuân thủ pháp luật kinh doanh.", a: true, e: "Đúng, kinh doanh hàng cấm/hàng lậu là vi phạm nghĩa vụ cơ bản nhất." }
+                ]
+            }
+        },
+        {
+            title: "QUYỀN SỞ HỮU TÀI SẢN",
+            questions: [
+                { q: "Quyền sở hữu tài sản KHÔNG bao gồm quyền năng nào?", options: ["Quyền chiếm hữu", "Quyền sử dụng", "Quyền quản lý hộ tịch", "Quyền định đoạt"], correct: 2, exp: "Quyền sở hữu gồm 3 quyền năng cơ bản: Chiếm hữu, Sử dụng, Định đoạt. Quản lý hộ tịch là chức năng của cơ quan hành chính nhà nước." },
+                { q: "Quyền chuyển giao quyền sở hữu tài sản cho người khác được gọi là:", options: ["Quyền sử dụng", "Quyền chiếm hữu", "Quyền định đoạt", "Quyền thế chấp"], correct: 2, exp: "Quyền định đoạt là quyền năng cao nhất, cho phép chủ sở hữu quyết định số phận pháp lý của tài sản (bán, tặng, phá bỏ...)." },
+                { q: "Nắm giữ, quản lý, chi phối trực tiếp tài sản là nội dung của:", options: ["Quyền định đoạt", "Quyền chiếm hữu", "Quyền sử dụng", "Quyền chuyển nhượng"], correct: 1, exp: "Chiếm hữu là hành vi thực tế của con người nắm giữ tài sản trong tầm kiểm soát của mình." },
+                { q: "Nếu làm hỏng tài sản mượn của người khác, bạn phải làm gì?", options: ["Chỉ cần xin lỗi chân thành", "Sửa chữa hoặc bồi thường thiệt hại", "Yêu cầu chủ sở hữu tự chịu trách nhiệm", "Trả lại hiện trạng hỏng đó"], correct: 1, exp: "Mọi hành vi gây thiệt hại đến tài sản của người khác đều phát sinh trách nhiệm dân sự bồi thường theo quy định của Bộ luật Dân sự." },
+                { q: "Trường hợp nào sau đây là chiếm hữu CÓ căn cứ pháp luật?", options: ["Nhặt được điện thoại và giữ để dùng", "Được chủ xe giao chìa khóa nhờ trông xe", "Lấy trộm tài sản của người khác", "Mua đồ dù biết đó là đồ bị lấy cắp"], correct: 1, exp: "Sự ủy quyền hoặc gửi giữ tài sản là căn cứ pháp lý để một người nắm giữ tài sản của người khác một cách hợp pháp." },
+                { q: "Người chiếm hữu ngay tình là người chiếm hữu khi:", options: ["Biết tài sản không phải của mình nhưng vẫn lấy", "Có căn cứ tin rằng mình có quyền đối với tài sản đó", "Cố tình che giấu nguồn gốc tài sản", "Được nhà nước cho phép tịch thu đồ vật"], correct: 1, exp: "Ngay tình là trạng thái tâm lý không biết và không buộc phải biết việc chiếm hữu tài sản đó là không có căn cứ pháp luật." },
+                { q: "Hành động nào thể hiện Quyền định đoạt?", options: ["Anh B mang xe máy đi bảo dưỡng", "Chị C dùng laptop để thiết kế đồ họa", "Ông K viết di chúc để lại nhà cho con", "Bà H trông coi cửa hàng giúp em gái"], correct: 2, exp: "Lập di chúc là một hình thức định đoạt tài sản sau khi qua đời, thể hiện ý chí của chủ sở hữu đối với tài sản." },
+                { q: "Khi sử dụng tài sản, chủ sở hữu cần lưu ý điều gì?", options: ["Có thể dùng bất kể ảnh hưởng đến hàng xóm", "Không gây thiệt hại đến lợi ích quốc gia, cộng đồng", "Phải xin phép chính quyền cho mỗi lần dùng", "Chỉ được dùng khi tài sản đó có giá trị lớn"], correct: 1, exp: "Quyền sở hữu không phải là vô hạn. Việc sử dụng phải tuân theo quy định chung, không được xâm phạm lợi ích của chủ thể khác." },
+                { q: "Nhặt được ví tiền của người khác, xử lý nào là đúng pháp luật?", options: ["Giữ lại tiền và tiêu xài", "Giao nộp công an hoặc tìm cách trả lại người mất", "Đem đi làm từ thiện dưới tên mình", "Vứt bỏ vì sợ bị liên lụy"], correct: 1, exp: "Trả lại tài sản nhặt được là nghĩa vụ bắt buộc để tôn trọng quyền sở hữu của người khác." },
+                { q: "Người thuê nhà tự ý thay đổi kiến trúc nhà mà không hỏi ý chủ là vi phạm:", options: ["Quyền chiếm hữu tài sản", "Quyền định đoạt tài sản của chủ sở hữu", "Nghĩa vụ nộp thuế đất", "Quyền tự do sử dụng dịch vụ"], correct: 1, exp: "Thay đổi kết cấu tài sản thuộc về quyền định đoạt. Người thuê chỉ có quyền sử dụng trong phạm vi thỏa thuận, không có quyền thay đổi vật thể." }
+            ],
+            tf: {
+                scenario: "Anh Q mua điện thoại cũ tại cửa hàng có hóa đơn, nhưng đó là đồ trộm cắp mà anh không hề hay biết.",
+                items: [
+                    { t: "Anh Q là người chiếm hữu không căn cứ nhưng ngay tình.", a: true, e: "Đúng, vì anh Q có hóa đơn cửa hàng và không biết nguồn gốc bất hợp pháp." },
+                    { t: "Chủ cũ của điện thoại đã mất hoàn toàn quyền định đoạt.", a: false, e: "Sai, chủ sở hữu thật sự vẫn có quyền đòi lại tài sản bị lấy cắp theo luật." },
+                    { t: "Việc anh Q cài đặt ứng dụng là thực hiện quyền sử dụng.", a: true, e: "Đúng, cài đặt và sử dụng tính năng máy là quyền năng sử dụng." },
+                    { t: "Vì mua ngay tình nên anh Q không phải trả lại tài sản.", a: false, e: "Sai, tài sản trộm cắp, bị đánh rơi thì chủ sở hữu có quyền đòi lại từ người chiếm hữu ngay tình." }
+                ]
+            }
+        }
+    ];
+
+    let currentTopic = 0;
+    let currentIdx = 0;
+    let battleScore = 0;
+    let answered = false;
+
+    const mainMenu = document.getElementById('main-menu');
+    const battleContainer = document.getElementById('battle-container');
+    const victoryHall = document.getElementById('victory-hall');
+    const optionsGrid = document.getElementById('options-grid');
+    const energyFill = document.getElementById('energy-fill');
+    const feedbackPanel = document.getElementById('feedback-panel');
+
+    function exitBattle() {
+        mainMenu.classList.remove('hidden');
+        battleContainer.classList.add('hidden');
+        victoryHall.classList.add('hidden');
+    }
+
+    function startQuiz(idx) {
+        currentTopic = idx;
+        currentIdx = 0;
+        battleScore = 0;
+        mainMenu.classList.add('hidden');
+        battleContainer.classList.remove('hidden');
+        victoryHall.classList.add('hidden');
+        updateScoreDisplay();
+        loadBattle();
+    }
+
+    function updateScoreDisplay() {
+        document.getElementById('current-score').textContent = battleScore;
+    }
+
+    function loadBattle() {
+        answered = false;
+        document.getElementById('continue-btn').classList.add('hidden');
+        feedbackPanel.classList.add('hidden');
+        
+        const topic = quizData[currentTopic];
+        const total = topic.questions.length + 1;
+        const progressPercent = (currentIdx / total) * 100;
+        energyFill.style.width = progressPercent + '%';
+        
+        document.getElementById('topic-name').textContent = topic.title;
+        document.getElementById('question-index-label').textContent = `CÂU ${String(currentIdx + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}`;
+
+        if (currentIdx < topic.questions.length) {
+            document.getElementById('question-view').classList.remove('hidden');
+            document.getElementById('tf-view').classList.add('hidden');
+            
+            const q = topic.questions[currentIdx];
+            document.getElementById('question-text').textContent = q.q;
+            optionsGrid.innerHTML = '';
+            
+            q.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-battle-btn p-6 rounded-2xl text-left flex items-center gap-4";
+                btn.innerHTML = `
+                    <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center font-black text-white shrink-0">${String.fromCharCode(65 + i)}</span>
+                    <span class="font-semibold text-slate-200">${opt}</span>
+                `;
+                btn.onclick = () => selectBattle(i, q.correct, q.exp);
+                optionsGrid.appendChild(btn);
+            });
+        } else {
+            loadFinalChallenge();
+        }
+    }
+
+    function selectBattle(idx, correct, exp) {
+        if (answered) return;
+        answered = true;
+        
+        const btns = optionsGrid.children;
+        const isCorrect = (idx === correct);
+        
+        if (isCorrect) {
+            btns[idx].classList.add('correct');
+            battleScore++;
+            showFeedbackUI(true, "TUYỆT ĐỈNH!", exp);
+        } else {
+            btns[idx].classList.add('incorrect');
+            btns[correct].classList.add('correct');
+            showFeedbackUI(false, "SAI LẦM!", exp);
+        }
+        updateScoreDisplay();
+        document.getElementById('continue-btn').classList.remove('hidden');
+    }
+
+    function showFeedbackUI(isCorrect, title, desc) {
+        feedbackPanel.classList.remove('hidden');
+        const icon = isCorrect ? '<i class="fas fa-check-circle text-green-400"></i>' : '<i class="fas fa-exclamation-triangle text-red-400"></i>';
+        const titleColor = isCorrect ? 'text-green-400' : 'text-red-400';
+        
+        document.getElementById('feedback-icon').innerHTML = icon;
+        document.getElementById('feedback-title').textContent = title;
+        document.getElementById('feedback-title').className = `font-black text-xl mb-1 ${titleColor}`;
+        document.getElementById('feedback-desc').textContent = desc;
+        
+        // Cuộn xuống để xem giải thích trên mobile
+        feedbackPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function loadFinalChallenge() {
+        document.getElementById('question-view').classList.add('hidden');
+        document.getElementById('tf-view').classList.remove('hidden');
+        
+        const tf = quizData[currentTopic].tf;
+        document.getElementById('tf-scenario').textContent = tf.scenario;
+        const container = document.getElementById('tf-items');
+        container.innerHTML = '';
+        
+        tf.items.forEach((item, i) => {
+            const div = document.createElement('div');
+            div.className = "glass-card p-6 border-l-4 border-yellow-500/30";
+            div.innerHTML = `
+                <p class="mb-4 font-bold text-white leading-relaxed">${i+1}. ${item.t}</p>
+                <div class="flex gap-4 mb-3">
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="tf-${i}" value="true" class="hidden peer">
+                        <div class="py-3 text-center border-2 border-white/10 rounded-xl peer-checked:bg-green-500/20 peer-checked:border-green-500 font-bold text-slate-400 peer-checked:text-white transition-all uppercase text-sm">Đúng</div>
+                    </label>
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="tf-${i}" value="false" class="hidden peer">
+                        <div class="py-3 text-center border-2 border-white/10 rounded-xl peer-checked:bg-red-500/20 peer-checked:border-red-500 font-bold text-slate-400 peer-checked:text-white transition-all uppercase text-sm">Sai</div>
+                    </label>
+                </div>
+                <div id="tf-exp-${i}" class="hidden p-3 bg-white/5 rounded-lg text-xs text-yellow-400 italic border border-yellow-500/20 mt-2"></div>
+            `;
+            container.appendChild(div);
+        });
+
+        document.getElementById('tf-submit-btn').onclick = () => {
+            const items = tf.items;
+            const divs = container.children;
+            let allChecked = true;
+            items.forEach((_, i) => { if(!document.querySelector(`input[name="tf-${i}"]:checked`)) allChecked = false; });
+            
+            if (!allChecked) {
+                alert("Bạn phải hoàn thành tất cả các phán quyết Đúng/Sai!");
+                return;
+            }
+
+            let subScore = 0;
+            items.forEach((item, i) => {
+                const selected = document.querySelector(`input[name="tf-${i}"]:checked`).value === 'true';
+                const expBox = document.getElementById(`tf-exp-${i}`);
+                if (selected === item.a) {
+                    divs[i].classList.add('border-green-500');
+                    subScore += 0.25;
+                } else {
+                    divs[i].classList.add('border-red-500');
+                }
+                expBox.innerHTML = `<i class="fas fa-info-circle mr-1"></i> ${item.e}`;
+                expBox.classList.remove('hidden');
+                document.getElementsByName(`tf-${i}`).forEach(input => input.disabled = true);
+            });
+
+            battleScore += Math.ceil(subScore);
+            updateScoreDisplay();
+            document.getElementById('tf-submit-btn').classList.add('hidden');
+            document.getElementById('continue-btn').classList.remove('hidden');
+        };
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        const totalQ = quizData[currentTopic].questions.length;
+        if (currentIdx > totalQ) {
+            showEndGame();
+        } else {
+            loadBattle();
+        }
+    }
+
+    function showEndGame() {
+        battleContainer.classList.add('hidden');
+        victoryHall.classList.remove('hidden');
+        const maxScore = quizData[currentTopic].questions.length + 1;
+        document.getElementById('final-score').textContent = `${battleScore}/${maxScore}`;
+        
+        let rank = "Người dân gương mẫu";
+        if (battleScore >= maxScore * 0.9) rank = "Bậc thầy pháp luật";
+        else if (battleScore >= maxScore * 0.7) rank = "Đấu sĩ Công lý";
+        else if (battleScore >= maxScore * 0.5) rank = "Học giả thực tập";
+        
+        document.getElementById('victory-rank').textContent = `Danh hiệu đạt được: ${rank}`;
+        energyFill.style.width = '100%';
+    }
+</script>
+</body>
+</html>
